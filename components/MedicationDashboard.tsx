@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import RefillForecastCard from './RefillForecastCard';
 import MedicationForm from './MedicationForm';
+import StatusWord from './StatusWord';
+import SupplyStrip from './SupplyStrip';
 import { calculateRefillForecast, type RefillForecast } from '@/lib/forecast';
 import type { Medication, MedicationInput } from '@/lib/medications';
 
@@ -38,9 +39,12 @@ function buildRows(medications: Medication[]): Row[] {
   });
 }
 
-function dueText(days: number) {
-  if (days === 0) return 'today';
-  return `in ${days} ${days === 1 ? 'day' : 'days'}`;
+function dayCount(n: number) {
+  return `${n} ${n === 1 ? 'day' : 'days'}`;
+}
+
+function pillCount(n: number) {
+  return `${n} ${n === 1 ? 'pill' : 'pills'}`;
 }
 
 export default function MedicationDashboard({
@@ -58,14 +62,14 @@ export default function MedicationDashboard({
   const soonest = rows.find((r) => r.forecast)?.forecast ?? null;
 
   return (
-    <div className="max-w-2xl mx-auto p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-base font-semibold text-gray-800">Your medications</h2>
+    <div className="max-w-3xl mx-auto px-5 py-6 space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold">Medications</h1>
         {hasLoaded && rows.length > 0 && !adding && (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-700"
+            className="bg-ink text-paper px-4 py-2 rounded-[3px] font-bold hover:bg-ink/90"
           >
             Add medication
           </button>
@@ -73,14 +77,14 @@ export default function MedicationDashboard({
       </div>
 
       {soonest && (
-        <p className="text-sm text-gray-600 mb-3">
-          Next refill: <strong>{soonest.drugName}</strong> {dueText(soonest.daysRemaining)} (
-          {soonest.refillByDate})
+        <p className="text-ink-soft -mt-3">
+          Next refill: <strong className="text-ink">{soonest.drugName}</strong> in{' '}
+          {dayCount(soonest.daysRemaining)}, by {soonest.refillByDate}.
         </p>
       )}
 
       {adding && (
-        <div className="bg-white border border-gray-200 rounded-lg p-3 mb-3">
+        <div className="bg-panel border border-rule rounded-sm p-4">
           <MedicationForm
             submitLabel="Add medication"
             onSubmit={async (input) => {
@@ -94,72 +98,83 @@ export default function MedicationDashboard({
 
       {!hasLoaded ? (
         <div role="status" aria-label="Loading medications" className="space-y-3">
-          <div className="h-28 rounded-lg bg-gray-200 animate-pulse" />
-          <div className="h-28 rounded-lg bg-gray-200 animate-pulse" />
+          <div className="h-28 rounded-[3px] bg-rule motion-safe:animate-pulse" />
+          <div className="h-28 rounded-[3px] bg-rule motion-safe:animate-pulse" />
         </div>
       ) : rows.length === 0 ? (
         !adding && (
-          <div className="text-center py-10 px-4 bg-white border border-dashed border-gray-300 rounded-lg">
-            <p className="text-2xl mb-2" aria-hidden="true">
-              💊
-            </p>
-            <p className="font-medium text-gray-800 mb-1">No medications yet</p>
-            <p className="text-sm text-gray-500 mb-4">
-              Add what you take and how many pills you have left, and this page will show when
-              each one needs a refill.
+          <div className="py-10 px-4 bg-panel border border-dashed border-ink/30 rounded-sm">
+            <p className="font-display text-2xl font-semibold mb-1">Nothing tracked yet.</p>
+            <p className="text-ink-soft mb-4 max-w-md">
+              Add what you take and how many pills you have left, and this page will show when each
+              one needs a refill.
             </p>
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
+              className="bg-ink text-paper px-4 py-2 rounded-[3px] font-bold hover:bg-ink/90"
             >
               Add your first medication
             </button>
           </div>
         )
       ) : (
-        <ul>
+        <ul className="bg-panel border border-rule rounded-sm px-4 divide-y divide-dashed divide-rule">
           {rows.map(({ med, forecast }) => (
-            <li key={med.id}>
+            <li key={med.id} className="py-4">
               {editingId === med.id ? (
-                <div className="bg-white border border-gray-200 rounded-lg p-3 mb-3">
-                  <MedicationForm
-                    initial={{
-                      name: med.name,
-                      pillsRemaining: med.pillsRemaining,
-                      dosesPerDay: med.dosesPerDay,
-                    }}
-                    submitLabel="Save changes"
-                    onSubmit={async (input) => {
-                      await onUpdate(med.id, input);
-                      setEditingId(null);
-                    }}
-                    onCancel={() => setEditingId(null)}
-                  />
-                </div>
+                <MedicationForm
+                  initial={{
+                    name: med.name,
+                    pillsRemaining: med.pillsRemaining,
+                    dosesPerDay: med.dosesPerDay,
+                  }}
+                  submitLabel="Save changes"
+                  onSubmit={async (input) => {
+                    await onUpdate(med.id, input);
+                    setEditingId(null);
+                  }}
+                  onCancel={() => setEditingId(null)}
+                />
               ) : (
-                <div className="mb-3">
-                  {forecast ? (
-                    <RefillForecastCard result={forecast} />
-                  ) : (
-                    <div className="rounded-lg border-2 border-gray-300 bg-white p-4 my-2">
-                      <h3 className="font-bold text-sm text-gray-800">{med.name}</h3>
-                      <p className="text-sm text-gray-600 mt-1">
-                        As-needed · {med.pillsRemaining} pills left
-                      </p>
+                <>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="font-display text-2xl font-semibold leading-tight">
+                      {med.name}
+                    </h2>
+                    {forecast ? (
+                      <StatusWord status={forecast.status} />
+                    ) : (
+                      <span className="text-sm text-ink-soft">As needed</span>
+                    )}
+                  </div>
+
+                  {forecast && (
+                    <div className="my-2">
+                      <SupplyStrip daysLeft={forecast.daysRemaining} status={forecast.status} />
                     </div>
                   )}
-                  <div className="flex gap-3 text-xs px-1">
+
+                  <p className="text-sm text-ink-soft">
+                    {forecast
+                      ? `${dayCount(forecast.daysRemaining)} left, refill by ${forecast.refillByDate}. ${pillCount(med.pillsRemaining)} at ${med.dosesPerDay} a day.`
+                      : `${pillCount(med.pillsRemaining)} left. No fixed schedule, so no refill date.`}
+                  </p>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                     <button
                       type="button"
                       onClick={() => setEditingId(med.id)}
                       aria-label={`Edit ${med.name}`}
-                      className="text-blue-700 hover:underline"
+                      className="underline underline-offset-4"
                     >
                       Edit
                     </button>
                     {deletingId === med.id ? (
                       <>
+                        <span className="text-critical">
+                          Delete {med.name}? This can't be undone.
+                        </span>
                         <button
                           type="button"
                           onClick={async () => {
@@ -167,16 +182,16 @@ export default function MedicationDashboard({
                             setDeletingId(null);
                           }}
                           aria-label={`Confirm delete ${med.name}`}
-                          className="text-red-700 font-medium hover:underline"
+                          className="font-bold text-critical underline underline-offset-4"
                         >
-                          Confirm delete
+                          Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingId(null)}
-                          className="text-gray-600 hover:underline"
+                          className="underline underline-offset-4"
                         >
-                          Cancel
+                          Keep
                         </button>
                       </>
                     ) : (
@@ -184,13 +199,13 @@ export default function MedicationDashboard({
                         type="button"
                         onClick={() => setDeletingId(med.id)}
                         aria-label={`Delete ${med.name}`}
-                        className="text-gray-600 hover:underline"
+                        className="underline underline-offset-4 text-ink-soft hover:text-ink"
                       >
                         Delete
                       </button>
                     )}
                   </div>
-                </div>
+                </>
               )}
             </li>
           ))}

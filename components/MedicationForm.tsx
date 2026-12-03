@@ -32,7 +32,7 @@ function Field({ id, label, value, onChange, error, hint, type = 'text', min, st
 
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-medium text-gray-700 mb-1">
+      <label htmlFor={id} className="block text-sm font-bold mb-1">
         {label}
       </label>
       <input
@@ -45,15 +45,17 @@ function Field({ id, label, value, onChange, error, hint, type = 'text', min, st
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className={`w-full border rounded-[3px] bg-panel px-3 py-2 text-ink ${
+          error ? 'border-critical' : 'border-ink/40'
+        }`}
       />
       {hint && (
-        <p id={hintId} className="text-xs text-gray-500 mt-1">
+        <p id={hintId} className="text-xs text-ink-soft mt-1">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-xs text-red-700 mt-1">
+        <p id={errorId} className="text-sm text-critical mt-1">
           {error}
         </p>
       )}
@@ -137,20 +139,16 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
           hint="Use 0 for as-needed"
         />
       </div>
-      <div className="flex gap-2">
+      <div className="flex items-center gap-4">
         <button
           type="submit"
           disabled={submitting}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          className="bg-ink text-paper px-4 py-2 rounded-[3px] font-bold hover:bg-ink/90 disabled:opacity-50"
         >
           {submitting ? 'Saving…' : submitLabel}
         </button>
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
-          >
+          <button type="button" onClick={onCancel} className="underline underline-offset-4">
             Cancel
           </button>
         )}
